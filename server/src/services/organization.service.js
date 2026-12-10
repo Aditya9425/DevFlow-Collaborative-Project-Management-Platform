@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { prisma as defaultPrisma } from '../config/database.js';
 import { DEFAULT_SAFE_SETTINGS, SAFE_SETTING_KEYS } from '../schemas/organization.schema.js';
 import { createPaginatedResult } from '../utils/pagination.js';
@@ -51,6 +52,16 @@ function tenantSelect(userId) {
 }
 
 export function createOrganizationService(prisma = defaultPrisma) {
+  async function createForUser(userId, rawName) {
+    const name = rawName.trim();
+    const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workspace';
+    const slug = `${base}-${randomBytes(4).toString('hex')}`;
+    return prisma.$transaction(async (tx) => {
+      const organization = await tx.organization.create({ data: { name, slug }, select: { id: true, name: true, slug: true } });
+      await tx.membership.create({ data: { userId, organizationId: organization.id, role: 'OWNER' } });
+      return { ...organization, role: 'OWNER' };
+    });
+  }
   async function getOrganization({ organizationId, userId }) {
     const organization = await prisma.organization.findFirst({
       where: {
@@ -221,10 +232,11 @@ export function createOrganizationService(prisma = defaultPrisma) {
     }
   }
 
-  return { getOrganization, updateOrganization, removeOrganizationMember };
+  return { createForUser, getOrganization, updateOrganization, removeOrganizationMember };
 }
 
 const service = createOrganizationService();
+export const createOrganizationForUser = (userId, name) => service.createForUser(userId, name);
 export const getOrganization = (input) => service.getOrganization(input);
 export const updateOrganization = (input) => service.updateOrganization(input);
 

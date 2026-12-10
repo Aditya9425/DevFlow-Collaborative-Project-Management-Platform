@@ -1,6 +1,10 @@
-import { getOrganization, listOrganizationsForUser, updateOrganization } from '../services/organization.service.js';
+import { prisma } from '../config/database.js';
+import { createInvitationService } from '../services/invitation.service.js';
+import { createOrganizationForUser, getOrganization, listOrganizationsForUser, removeOrganizationMember, updateOrganization } from '../services/organization.service.js';
 import { parsePagination } from '../utils/pagination.js';
 import { sendSuccess } from '../utils/api-response.js';
+
+const invitationService = createInvitationService({ db: prisma });
 
 export function createOrganizationController(service = { getOrganization, updateOrganization }) {
   return {
@@ -71,4 +75,13 @@ export async function removeOrganizationMemberController(req, res, next) {
   } catch (error) {
     return next(error);
   }
+}
+
+export async function createOrganization(req,res,next){
+ try{const data=await createOrganizationForUser(req.user.id,req.validated.body.name);return sendSuccess(res,{statusCode:201,message:'Organization created successfully',data});}
+ catch(error){return next(error);}
+}
+export async function inviteTeammate(req,res,next){
+ try{const data=await invitationService.createForUser(req.user.id,req.validated.params.organizationId,req.validated.body.email);return sendSuccess(res,{statusCode:201,message:'Invitation created successfully',data});}
+ catch(error){return next(error);}
 }

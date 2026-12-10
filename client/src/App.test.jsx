@@ -3,14 +3,21 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
 
+vi.mock('./COMPONENTS/ThemeToggle.jsx', () => ({ default: () => null }));
+
 const projectId = '11111111-1111-4111-8111-111111111111';
+const routerFuture = { v7_startTransition: true, v7_relativeSplatPath: true };
 
 function response(payload) {
-  return {
-    ok: true,
-    status: 200,
-    json: async () => payload
-  };
+  return { ok: true, status: 200, json: async () => payload };
+}
+
+function renderApp(path) {
+  return render(
+    <MemoryRouter initialEntries={[path]} future={routerFuture}>
+      <App />
+    </MemoryRouter>
+  );
 }
 
 afterEach(() => {
@@ -20,24 +27,14 @@ afterEach(() => {
 
 describe('application routes', () => {
   it('keeps the existing homepage route', () => {
-    render(
-      <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <App />
-      </MemoryRouter>
-    );
-
+    renderApp('/');
     expect(screen.getByRole('heading', { name: /Good work happens/i })).toBeInTheDocument();
   });
 
   it.each(['/import', '/projects/11111111-1111-4111-8111-111111111111/import'])(
     'keeps the task import route at %s',
     (path) => {
-      render(
-        <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <App />
-        </MemoryRouter>
-      );
-
+      renderApp(path);
       expect(screen.getByRole('heading', { name: 'Import tasks from a file' })).toBeInTheDocument();
     }
   );
@@ -65,25 +62,12 @@ describe('application routes', () => {
         data: { items: [], pagination: { page: 1, totalPages: 0, hasNextPage: false } }
       })));
 
-    render(
-      <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <App />
-      </MemoryRouter>
-    );
-
+    renderApp(path);
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
   });
 
   it('keeps the existing homepage fallback for unknown routes', () => {
-    render(
-      <MemoryRouter
-        initialEntries={['/unmatched-route']}
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
-        <App />
-      </MemoryRouter>
-    );
-
+    renderApp('/unmatched-route');
     expect(screen.getByRole('heading', { name: /Good work happens/i })).toBeInTheDocument();
   });
 });
