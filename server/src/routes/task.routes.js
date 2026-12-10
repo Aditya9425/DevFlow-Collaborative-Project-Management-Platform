@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/require-auth.js';
 import { validateRequest } from '../middleware/validate-request.js';
 import { createDeleteTaskController } from '../controllers/task.controller.js';
+import { createTaskAssignmentController } from '../controllers/task-assignment.controller.js';
+import { taskAssignmentBodySchema } from '../schemas/task-assignment.schema.js';
 
 const uuid = z.string().uuid();
 const paramsSchema = z.object({
@@ -32,13 +34,22 @@ function validateOrganizationHeader(req, res, next) {
 
 /**
  * Router is mounted at both /tasks and /projects/:projectId/tasks.
- * The projectId route parameter, when present, is checked against the task's
- * persisted project by the service before authorization or mutation.
+ * Services verify the task's persisted project and organization before mutation.
  */
 export function createTaskRouter(service) {
   const router = Router({ mergeParams: true });
-  const controller = createDeleteTaskController(
-    service ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
+  const deleteController = createDeleteTaskController(
+    service?.deleteTask ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
+  );
+  const assignmentController = createTaskAssignmentController(
+    service?.assignTask ? { assignTask: (args) => service.assignTask(args) } : undefined,
+  );
+
+  router.patch(
+    '/:taskId/assignee',
+    requireAuth,
+    validateRequest({ params: paramsSchema, body: taskAssignmentBodySchema }),
+    assignmentController,
   );
 
   router.delete(
@@ -46,7 +57,7 @@ export function createTaskRouter(service) {
     requireAuth,
     validateRequest({ params: paramsSchema, query: querySchema }),
     validateOrganizationHeader,
-    controller,
+    deleteController,
   );
 
   return router;
