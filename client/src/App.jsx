@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router-dom';
+import TaskActivityPage from './features/activity/TaskActivityPage.jsx';
 import TaskImportPage from './features/task-import/TaskImportPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import ThemeToggle from './COMPONENTS/ThemeToggle.jsx';
