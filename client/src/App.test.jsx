@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { ThemeProvider } from './CONTEXT/ThemeContext.jsx';
 
 const projectId = '11111111-1111-4111-8111-111111111111';
 
@@ -21,9 +22,11 @@ afterEach(() => {
 describe('application routes', () => {
   it('keeps the existing homepage route', () => {
     render(
+      <ThemeProvider>
       <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
+      </ThemeProvider>
     );
 
     expect(screen.getByRole('heading', { name: /Good work happens/i })).toBeInTheDocument();
