@@ -1,4 +1,5 @@
 import { prisma as defaultPrisma } from '../config/database.js';
+import { createProjectService } from '../services/project.service.js';
 import { parsePagination, createPaginatedResult } from '../utils/pagination.js';
 import { sendSuccess } from '../utils/api-response.js';
 
@@ -10,7 +11,9 @@ function httpError(statusCode, message) {
   return error;
 }
 
-export function createProjectController({ prisma = defaultPrisma } = {}) {
+export function createProjectController({ prisma = defaultPrisma, service } = {}) {
+  const projectService = service ?? createProjectService(prisma);
+
   async function listProjects(req, res, next) {
     try {
       const organizationId = req.validated?.params?.organizationId ?? req.params.organizationId;
@@ -77,9 +80,28 @@ export function createProjectController({ prisma = defaultPrisma } = {}) {
     }
   }
 
-  return { listProjects, getProject };
+  async function updateProject(req, res, next) {
+    try {
+      const { organizationId, projectId } = req.validated.params;
+      const updatedProject = await projectService.updateProjectDetails({
+        projectId,
+        organizationId,
+        userId: req.user.id,
+        updates: req.validated.body,
+      });
+      return sendSuccess(res, {
+        message: 'Project updated successfully',
+        data: updatedProject,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  return { listProjects, getProject, updateProject };
 }
 
 const handlers = createProjectController();
 export const listProjects = handlers.listProjects;
 export const getProject = handlers.getProject;
+export const updateProject = handlers.updateProject;

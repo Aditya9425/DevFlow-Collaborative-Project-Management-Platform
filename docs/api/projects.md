@@ -65,3 +65,40 @@ the client reports milestone tracking as unavailable rather than inventing entri
 - `401`: missing or invalid access token.
 - `404`: project does not exist or the caller is not a member of its organization.
 - `500`: unexpected database or server failure.
+
+
+## Update project details
+
+`PATCH /api/v1/organizations/:organizationId/projects/:projectId`
+
+Requires a valid Bearer access token and current organization membership. The caller must be an
+organization `OWNER` or `ADMIN`, or have a persisted `ProjectMember` record with role `MANAGER`
+for this exact project. The project and current membership are resolved from the database inside
+a serializable transaction; token organization and role claims are not trusted.
+
+The request body must contain at least one field. Unknown and immutable fields are rejected.
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `name` | string | Trimmed, 1–120 characters |
+| `description` | string or null | Trimmed, maximum 2,000 characters; null clears it |
+| `status` | enum | `ACTIVE`, `ARCHIVED`, `ON_HOLD`, or `COMPLETED` |
+
+Example:
+
+```http
+PATCH /api/v1/organizations/11111111-1111-4111-8111-111111111111/projects/22222222-2222-4222-8222-222222222222
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{
+  "name": "Platform launch",
+  "description": "Updated delivery plan",
+  "status": "ON_HOLD"
+}
+```
+
+Successful updates return the standard `{ success, message, data }` envelope. A caller outside
+the project's organization receives `404 PROJECT_NOT_FOUND`; a current organization member
+without update permission receives `403 FORBIDDEN`. Concurrent serializable conflicts return
+`409 PROJECT_UPDATE_CONFLICT`.
