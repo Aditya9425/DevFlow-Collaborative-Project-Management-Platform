@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/require-auth.js';
 import { authorizeRoles, ORG_ROLES } from '../middleware/role.middleware.js';
 import { validateRequest } from '../middleware/validate-request.js';
-import { getProject, listProjects } from '../controllers/project.controller.js';
+import { getProject, listProjects, updateProject } from '../controllers/project.controller.js';
 import {
   organizationParamsSchema,
   projectListQuerySchema,
   projectParamsSchema,
+  updateProjectBodySchema,
 } from '../schemas/project.schema.js';
 
 const router = Router({ mergeParams: true });
@@ -18,6 +19,12 @@ router.get(
   '/',
   validateRequest({ params: organizationParamsSchema, query: projectListQuerySchema }),
   listProjects
+);
+
+router.patch(
+  '/:projectId',
+  validateRequest({ params: projectParamsSchema, body: updateProjectBodySchema }),
+  updateProject
 );
 
 router.get(
