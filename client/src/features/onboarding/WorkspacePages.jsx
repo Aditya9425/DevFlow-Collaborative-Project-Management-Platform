@@ -1,12 +1,12 @@
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {acceptInvitation,createInvitation,createOrganization,createProject,getOrganizations} from './api.js';
 import './onboarding.css';
 function Layout({title,children}){return <main className="onboarding-shell"><nav className="onboarding-nav"><Link className="brand" to="/">◈ DevFlow</Link><Link to="/onboarding">Getting started</Link></nav><section className="onboarding-content"><p className="eyebrow">WORKSPACE SETUP</p><h1>{title}</h1>{children}</section></main>;}
 export function OrganizationPage(){
  const [items,setItems]=useState([]),[name,setName]=useState(''),[invite,setInvite]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false);
- async function load(){setLoading(true);try{setItems(await getOrganizations());setError('');}catch(e){setError(e.message);}finally{setLoading(false);}}
- useEffect(()=>{load();},[]);
+ const load=useCallback(async()=>{setLoading(true);try{setItems(await getOrganizations());setError('');}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
+ useEffect(()=>{load();},[load]);
  async function submit(e,join){e.preventDefault();setSaving(true);setError('');setNotice('');try{if(join){let token=invite.trim();try{token=new URL(token).searchParams.get('token')||token;}catch{}await acceptInvitation(token);setInvite('');setNotice('You joined the organization.');}else{await createOrganization(name);setName('');setNotice('Organization created.');}await load();}catch(e){setError(e.message);}finally{setSaving(false);}}
  return <Layout title="Create or join an organization"><p className="onboarding-intro">Organizations keep your team’s projects and members together.</p>{error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  <form className="product-form" onSubmit={e=>submit(e,false)}><h2>Create a new organization</h2><label>Organization name<input required maxLength="100" value={name} onChange={e=>setName(e.target.value)}/></label><button className="primary button" disabled={saving}>Create organization</button></form>

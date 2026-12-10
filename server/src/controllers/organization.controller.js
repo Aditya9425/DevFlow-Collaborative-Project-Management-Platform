@@ -1,9 +1,10 @@
-import { createOrganizationForUser, getOrganization, listOrganizationsForUser, removeOrganizationMember, updateOrganization } from '../services/organization.service.js';
-import { createInvitationService } from '../services/invitation.service.js';
 import { prisma } from '../config/database.js';
-const invitationService = createInvitationService({ db: prisma });
+import { createInvitationService } from '../services/invitation.service.js';
+import { createOrganizationForUser, getOrganization, listOrganizationsForUser, removeOrganizationMember, updateOrganization } from '../services/organization.service.js';
 import { parsePagination } from '../utils/pagination.js';
 import { sendSuccess } from '../utils/api-response.js';
+
+const invitationService = createInvitationService({ db: prisma });
 
 export function createOrganizationController(service = { getOrganization, updateOrganization }) {
   return {
