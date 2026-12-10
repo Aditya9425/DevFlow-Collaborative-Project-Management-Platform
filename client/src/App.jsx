@@ -4,6 +4,9 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import ThemeToggle from './COMPONENTS/ThemeToggle.jsx';
 import ProjectBoardPage from './pages/ProjectBoardPage.jsx';
 import ProjectOverviewPage from './pages/ProjectOverviewPage.jsx';
+import OnboardingPage from './features/onboarding/OnboardingPage.jsx';
+import AuthPage from './features/onboarding/AuthPage.jsx';
+import { OrganizationPage, ProjectPage, InvitePage, InvitationAcceptPage } from './features/onboarding/WorkspacePages.jsx';
 
 const features = [
   {
@@ -84,7 +87,7 @@ function Home() {
           <nav className="main-nav" aria-label="Main navigation">
             <a href="#features">Features</a>
             <a href="#workflow">How it works</a>
-            <Link to="/import">Import tasks</Link><a href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform">GitHub</a>
+            <Link to="/import">Import tasks</Link><Link to="/onboarding">Get started</Link><Link to="/register">Create account</Link><a href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform">GitHub</a>
           </nav>
           <a className="header-cta" href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform/issues">Explore the project <span aria-hidden="true">↗</span></a>
         </div>
@@ -133,6 +136,13 @@ export default function App() {
       <div className="global-theme-control"><ThemeToggle /></div>
       <Routes>
       <Route path="/" element={<ErrorBoundary><Home /></ErrorBoundary>} />
+      <Route path="/register" element={<ErrorBoundary><AuthPage mode="register" /></ErrorBoundary>} />
+      <Route path="/login" element={<ErrorBoundary><AuthPage mode="login" /></ErrorBoundary>} />
+      <Route path="/onboarding" element={<ErrorBoundary><OnboardingPage /></ErrorBoundary>} />
+      <Route path="/organizations/new" element={<ErrorBoundary><OrganizationPage /></ErrorBoundary>} />
+      <Route path="/projects/new" element={<ErrorBoundary><ProjectPage /></ErrorBoundary>} />
+      <Route path="/team/invite" element={<ErrorBoundary><InvitePage /></ErrorBoundary>} />
+      <Route path="/invitations/accept" element={<ErrorBoundary><InvitationAcceptPage /></ErrorBoundary>} />
       <Route path="/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
       <Route path="/projects/:projectId/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
       <Route path="/projects/:projectId" element={<ErrorBoundary><ProjectOverviewPage /></ErrorBoundary>} />

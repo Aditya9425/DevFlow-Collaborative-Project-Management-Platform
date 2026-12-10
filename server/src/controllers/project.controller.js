@@ -1,6 +1,16 @@
 import { prisma as defaultPrisma } from '../config/database.js';
+import { createProjectService } from '../services/project.service.js';
 import { parsePagination, createPaginatedResult } from '../utils/pagination.js';
 import { sendSuccess } from '../utils/api-response.js';
+
+const projectService = createProjectService(defaultPrisma);
+
+export async function createProject(req,res,next) {
+  try {
+    const data = await projectService.createForUser(req.user.id, req.validated.body);
+    return sendSuccess(res, { statusCode: 201, message: 'Project created successfully', data });
+  } catch (error) { return next(error); }
+}
 
 const VALID_STATUSES = new Set(['ACTIVE', 'ARCHIVED', 'ON_HOLD', 'COMPLETED']);
 

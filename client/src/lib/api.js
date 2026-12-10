@@ -78,3 +78,17 @@ export async function apiRequest(path, {
 
   return payload;
 }
+
+export function setAccessToken(token) {
+  try { globalThis.localStorage?.setItem('devflow_token', token); } catch { /* storage may be unavailable */ }
+}
+export function clearAccessToken() {
+  try { globalThis.localStorage?.removeItem('devflow_token'); } catch { /* storage may be unavailable */ }
+}
+export async function authRequest(path, body) {
+  const response = await apiRequest(path, { method: 'POST', body, token: null });
+  if (response?.success !== true) throw new Error(response?.message || 'Authentication failed');
+  return response.data;
+}
+export const registerAccount = (body) => authRequest('/auth/register', body);
+export const loginAccount = (body) => authRequest('/auth/login', body);

@@ -23,6 +23,19 @@ function projectNotFound() {
 }
 
 export function createProjectService(prisma = defaultPrisma) {
+  async function createForUser(userId, { organizationId, name, description }) {
+    assertActor(userId);
+    const membership = await prisma.membership.findUnique({
+      where: { userId_organizationId: { userId, organizationId } },
+      select: { id: true },
+    });
+    if (!membership) throw createHttpError(403, 'FORBIDDEN', 'You do not have access to this organization');
+    return prisma.project.create({
+      data: { organizationId, name: name.trim(), description: description?.trim() || null },
+      select: { id: true, organizationId: true, name: true, description: true, status: true, createdAt: true },
+    });
+  }
+
   async function getProject({ projectId, userId }) {
     assertActor(userId);
 
@@ -45,7 +58,7 @@ export function createProjectService(prisma = defaultPrisma) {
     return project;
   }
 
-  return { getProject };
+  return { createForUser, getProject };
 }
 
 const projectService = createProjectService();

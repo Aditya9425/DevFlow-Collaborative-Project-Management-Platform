@@ -15,6 +15,7 @@ model User {
   passwordHash       String
   isActive           Boolean             @default(true)
   deactivatedAt      DateTime?
+  onboardingDismissedAt DateTime?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   memberships        Membership[]
@@ -29,6 +30,7 @@ model User {
   attachmentsUploaded Attachment[]         @relation("AttachmentUploader")
   notifications Notification[] @relation("NotificationRecipient")
   timeEntries TimeEntry[]
+  invitationsSent Invitation[] @relation("InvitationSender")
 }
 
 model Organization {
@@ -42,6 +44,7 @@ model Organization {
   projects    Project[]
   attachments Attachment[]
   notifications Notification[]
+  invitations Invitation[]
 }
 
 model AuditLog {
@@ -280,4 +283,19 @@ model Milestone {
   project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([projectId, dueDate])
+}
+
+model Invitation {
+  id             String       @id @default(uuid())
+  organizationId String
+  invitedById    String
+  email          String
+  tokenHash      String       @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy      User         @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Cascade)
+  @@index([organizationId, email])
+  @@index([expiresAt])
 }

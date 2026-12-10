@@ -7,6 +7,7 @@ import { requestIdMiddleware } from './middleware/request-id.js';
 import { createRequestLogger } from './middleware/request-logger.js';
 import passwordResetRoutes from './routes/password-reset.routes.js';
 import registrationRoutes from './routes/registration.routes.js';
+import authRoutes from './routes/auth.routes.js';
 import mentionRoutes from './routes/mention.routes.js';
 import organizationSettingsRoutes from './routes/organization-settings.routes.js';
 import organizationRoutes from './routes/organization.routes.js';
@@ -66,7 +67,7 @@ app.get('/', (_req, res) => sendSuccess(res, {
 app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/calendar', calendarRoutes);
 app.use('/api/v1/auth', passwordResetRoutes);
-app.use('/api/v1/auth', registrationRoutes);
+app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/organizations/:organizationId', timeEntryRoutes);
 app.use('/api/v1/organizations/:organizationId/retention', retentionRoutes);
 app.use('/api/v1/organizations', organizationRoutes);
