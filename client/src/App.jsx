@@ -1,6 +1,8 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import TaskImportPage from './features/task-import/TaskImportPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import ProjectBoardPage from './pages/ProjectBoardPage.jsx';
+import ProjectOverviewPage from './pages/ProjectOverviewPage.jsx';
 
 const features = [
   {
@@ -35,35 +37,39 @@ function Brand() {
 
 function DashboardPreview() {
   return (
-    <div className="preview-wrap" aria-label="Illustrative project dashboard preview">
+    <div className="preview-wrap" role="img" aria-label="Illustrative workspace interface layout without project data">
       <div className="preview-glow" />
-      <div className="preview-window">
+      <div className="preview-window" aria-hidden="true">
         <aside className="preview-sidebar">
           <div className="preview-mini-brand"><span className="brand-mark">d</span><b>devflow</b></div>
           <span className="sidebar-caption">WORKSPACE</span>
           <span className="sidebar-item active"><i /> Overview</span>
           <span className="sidebar-item"><i /> Projects</span>
-          <span className="sidebar-item"><i /> My tasks</span>
-          <span className="sidebar-caption sidebar-spaced">YOUR TEAM</span>
-          <span className="sidebar-item"><i /> Engineering</span>
-          <span className="sidebar-item"><i /> Design</span>
-          <div className="sidebar-profile"><span className="avatar">AP</span><span><b>Alex Parker</b><small>Workspace member</small></span></div>
+          <span className="sidebar-item"><i /> Tasks</span>
         </aside>
         <div className="preview-main">
-          <div className="preview-topbar"><span>Workspace / Overview</span><span className="preview-date">◷ &nbsp; This week</span></div>
-          <div className="preview-heading"><div><small>MONDAY, OCTOBER 21</small><h3>Good morning, Alex <span>✳</span></h3><p>Here’s what’s happening across your workspace.</p></div><span className="preview-add">＋ New project</span></div>
+          <div className="preview-topbar"><span>Workspace overview</span></div>
+          <div className="preview-heading">
+            <div><span className="preview-skeleton preview-skeleton-title" /><span className="preview-skeleton preview-skeleton-copy" /></div>
+            <span className="preview-skeleton preview-skeleton-action" />
+          </div>
           <div className="stat-grid">
-            <div className="stat-card"><small>ACTIVE PROJECTS</small><strong>08</strong><span className="stat-positive">↗ 2 this month</span></div>
-            <div className="stat-card"><small>OPEN TASKS</small><strong>24</strong><span className="stat-muted">Across 4 projects</span></div>
-            <div className="stat-card"><small>COMPLETED</small><strong>36</strong><span className="stat-positive">↗ 12% this week</span></div>
+            <div className="stat-card"><span className="preview-skeleton preview-skeleton-label" /><span className="preview-skeleton preview-skeleton-value" /><span className="preview-skeleton preview-skeleton-copy" /></div>
+            <div className="stat-card"><span className="preview-skeleton preview-skeleton-label" /><span className="preview-skeleton preview-skeleton-value" /><span className="preview-skeleton preview-skeleton-copy" /></div>
+            <div className="stat-card"><span className="preview-skeleton preview-skeleton-label" /><span className="preview-skeleton preview-skeleton-value" /><span className="preview-skeleton preview-skeleton-copy" /></div>
           </div>
           <div className="preview-lower">
-            <div className="project-panel"><div className="panel-heading"><b>Project progress</b><span>View all ↗</span></div><div className="project-row"><span className="project-dot violet" /><span className="project-name">Website redesign<small>Design · 6 tasks</small></span><b>78%</b></div><div className="progress-track"><span style={{ width: '78%' }} /></div><div className="project-row"><span className="project-dot mint" /><span className="project-name">Mobile experience<small>Product · 9 tasks</small></span><b>54%</b></div><div className="progress-track"><span className="progress-mint" style={{ width: '54%' }} /></div><div className="project-row"><span className="project-dot amber" /><span className="project-name">API foundation<small>Engineering · 5 tasks</small></span><b>32%</b></div><div className="progress-track"><span className="progress-amber" style={{ width: '32%' }} /></div></div>
-            <div className="activity-panel"><div className="panel-heading"><b>Recent activity</b><span>•••</span></div><div className="activity-item"><span className="activity-avatar avatar-violet">JM</span><span><b>Jordan Miller</b><small>updated a task</small><em>12 min ago</em></span></div><div className="activity-item"><span className="activity-avatar avatar-mint">SK</span><span><b>Sam Kim</b><small>completed a milestone</small><em>1 hour ago</em></span></div><div className="activity-item"><span className="activity-avatar avatar-amber">AL</span><span><b>Alex Lee</b><small>joined a project</small><em>3 hours ago</em></span></div></div>
+            <div className="project-panel">
+              <div className="panel-heading"><span className="preview-skeleton preview-skeleton-label" /></div>
+              <span className="preview-skeleton preview-skeleton-row" /><span className="preview-skeleton preview-skeleton-row" /><span className="preview-skeleton preview-skeleton-row" />
+            </div>
+            <div className="activity-panel">
+              <div className="panel-heading"><span className="preview-skeleton preview-skeleton-label" /></div>
+              <span className="preview-skeleton preview-skeleton-row" /><span className="preview-skeleton preview-skeleton-row" /><span className="preview-skeleton preview-skeleton-row" />
+            </div>
           </div>
         </div>
       </div>
-      <div className="floating-note"><span className="floating-check">✓</span><span><b>Progress feels good.</b><small>Your team is moving forward.</small></span></div>
     </div>
   );
 }
@@ -93,7 +99,7 @@ function Home() {
             <a className="button button-primary" href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform/issues">Explore the project <span>↗</span></a>
             <a className="button button-quiet" href="#features"><span className="play-icon">↓</span> See what you can do</a>
           </div>
-          <div className="hero-proof"><div className="avatar-stack"><span>AP</span><span>JM</span><span>SK</span><span>＋</span></div><p><b>Built collaboratively.</b><br />Designed for teams that learn by shipping.</p></div>
+          <div className="hero-proof"><span className="proof-mark" aria-hidden="true">✓</span><p><b>Built collaboratively.</b><br />Designed for teams that learn by shipping.</p></div>
         </div>
         <DashboardPreview />
       </section>
@@ -121,5 +127,14 @@ function Home() {
 }
 
 export default function App() {
-  return <Routes><Route path="/" element={<ErrorBoundary><Home /></ErrorBoundary>} /><Route path="/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} /><Route path="/projects/:projectId/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} /><Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} /></Routes>;
+  return (
+    <Routes>
+      <Route path="/" element={<ErrorBoundary><Home /></ErrorBoundary>} />
+      <Route path="/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
+      <Route path="/projects/:projectId/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
+      <Route path="/projects/:projectId" element={<ErrorBoundary><ProjectOverviewPage /></ErrorBoundary>} />
+      <Route path="/projects/:projectId/board" element={<ErrorBoundary><ProjectBoardPage /></ErrorBoundary>} />
+      <Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} />
+    </Routes>
+  );
 }

@@ -43,6 +43,24 @@ test('GET /api/health returns a healthy status and timestamp', async () => {
   assert.equal(typeof body.data.uptime, 'number');
 });
 
+test('project reads are mounted and require authentication', async () => {
+  const response = await fetch(`${baseUrl}/api/v1/projects/11111111-1111-4111-8111-111111111111`);
+  const body = await response.json();
+
+  assert.equal(response.status, 401);
+  assert.equal(body.code, 'UNAUTHENTICATED');
+});
+
+test('project task reads are mounted and require authentication', async () => {
+  const response = await fetch(
+    `${baseUrl}/api/v1/projects/11111111-1111-4111-8111-111111111111/tasks`,
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 401);
+  assert.equal(body.code, 'UNAUTHENTICATED');
+});
+
 test('unknown routes return a structured 404 response', async () => {
   const response = await fetch(`${baseUrl}/route-that-does-not-exist`);
   const body = await response.json();
