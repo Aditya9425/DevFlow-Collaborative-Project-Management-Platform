@@ -3,24 +3,26 @@
 The `TaskActivityTimeline` component (`client/src/features/activity/TaskActivityTimeline.jsx`) displays task history events in chronological order with pagination, accessible localized timestamps, and safe actor/metadata rendering.
 
 ## Features
-- **Versioned API integration**: Uses `client/src/api/client.js` (`VITE_API_BASE_URL` or `/api/v1` by default; never hardcodes `localhost`).
+- **Shared versioned API client**: Uses `client/src/lib/api.js` (`VITE_API_URL` or `/api/v1` by default; never hardcodes `localhost`), calling `GET /api/v1/projects/:projectId/activities` and filtering events to `taskId` on the client.
 - **Chronological ordering & pagination**: Supports incremental loading via **Load more** using DevFlow's `items` + `pagination` (`page`, `limit`, `total`, `totalPages`, `hasNextPage`, `hasPrevPage`) contract.
 - **Safe rendering**:
   - Deleted (`isDeleted: true`) or deactivated (`isActive: false` / `deactivatedAt`) actors render as `Former user` or `Deactivated user`.
   - Only safe, human-readable summaries are rendered for `TASK_CREATED`, `TASK_UPDATED`, `TASK_ASSIGNED`, `TASK_UNASSIGNED`, `COMMENT_ADDED`, and `STATUS_CHANGED`—internal IDs and raw metadata are never exposed.
 - **Accessible & responsive states**: Includes loading (`role="status"`), empty, error (`role="alert"` with **Retry**), localized `<time>` elements with `aria-label`, visible focus rings, and mobile-friendly layout.
 
-## Usage
+## Route & Usage
+- Route: `/projects/:projectId/tasks/:taskId/activity` (preview with sample data: `?demo=1`)
+- Component usage:
 
 ```jsx
 import TaskActivityTimeline from './features/activity/TaskActivityTimeline.jsx';
 
-<TaskActivityTimeline taskId={taskId} initialLimit={10} />
+<TaskActivityTimeline projectId={projectId} taskId={taskId} initialLimit={20} />
 ```
 
 ## Expected API Contract
 
-`GET /api/v1/tasks/:taskId/activity?page=1&limit=10`
+`GET /api/v1/projects/:projectId/activities?page=1&limit=20`
 
 ```json
 {
@@ -30,6 +32,7 @@ import TaskActivityTimeline from './features/activity/TaskActivityTimeline.jsx';
     "items": [
       {
         "id": "evt-1",
+        "taskId": "task-1",
         "action": "STATUS_CHANGED",
         "createdAt": "2026-12-10T10:00:00.000Z",
         "actor": { "name": "Grace Hopper", "isActive": true },
@@ -38,7 +41,7 @@ import TaskActivityTimeline from './features/activity/TaskActivityTimeline.jsx';
     ],
     "pagination": {
       "page": 1,
-      "limit": 10,
+      "limit": 20,
       "total": 1,
       "totalPages": 1,
       "hasNextPage": false,
@@ -48,7 +51,6 @@ import TaskActivityTimeline from './features/activity/TaskActivityTimeline.jsx';
 }
 ```
 
-## Preview & Testing
-- Preview route with sample data (useful before backend endpoint `#65` is merged): `/tasks/demo-task/activity?demo=1`
-- Run client unit/component tests: `npm run test -w client`
+## Testing & Build
+- Run client tests: `npm run test -w client`
 - Build client bundle: `npm run build -w client`

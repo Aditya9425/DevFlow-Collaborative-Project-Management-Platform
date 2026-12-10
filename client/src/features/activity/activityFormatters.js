@@ -22,6 +22,24 @@ function formatStatusLabel(value) {
 }
 
 /**
+ * Filters a project-scoped activity feed to events belonging to `taskId`.
+ */
+export function filterEventsByTask(events = [], taskId) {
+  if (!Array.isArray(events)) return [];
+  if (typeof taskId !== 'string' || !taskId.trim()) return events;
+
+  const target = taskId.trim();
+  return events.filter((event) => {
+    if (!event || typeof event !== 'object') return false;
+    if (event.taskId === target) return true;
+    if (event.entityId === target && (!event.entityType || String(event.entityType).toUpperCase() === 'TASK')) {
+      return true;
+    }
+    return false;
+  });
+}
+
+/**
  * Safely resolves a display name for an activity actor without exposing
  * internal identifiers or crashing on deleted/deactivated accounts.
  */

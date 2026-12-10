@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { DEFAULT_ACTIVITY_LIMIT, fetchTaskActivity } from './activityApi.js';
+import { DEFAULT_ACTIVITY_LIMIT, fetchProjectTaskActivity } from './activityApi.js';
 import {
   formatActivitySummary,
   formatActivityTimestamp,
@@ -7,10 +7,12 @@ import {
   getActorInitials,
   mergeChronologicalEvents
 } from './activityFormatters.js';
+import './activity.css';
 
 export default function TaskActivityTimeline({
+  projectId,
   taskId,
-  fetchActivity = fetchTaskActivity,
+  fetchActivity = fetchProjectTaskActivity,
   initialLimit = DEFAULT_ACTIVITY_LIMIT,
   locale,
   title = 'Task Activity'
@@ -39,7 +41,7 @@ export default function TaskActivityTimeline({
       setLoadMoreError(null);
 
       try {
-        const result = await fetchActivity(taskId, { page: 1, limit: initialLimit, signal });
+        const result = await fetchActivity({ projectId, taskId, page: 1, limit: initialLimit, signal });
         if (!isMountedRef.current || signal?.aborted) return;
 
         setEvents(mergeChronologicalEvents([], result.items));
@@ -55,7 +57,7 @@ export default function TaskActivityTimeline({
         }
       }
     },
-    [fetchActivity, initialLimit, taskId]
+    [fetchActivity, initialLimit, projectId, taskId]
   );
 
   useEffect(() => {
@@ -73,7 +75,7 @@ export default function TaskActivityTimeline({
     setLoadMoreError(null);
 
     try {
-      const result = await fetchActivity(taskId, { page: nextPage, limit: initialLimit });
+      const result = await fetchActivity({ projectId, taskId, page: nextPage, limit: initialLimit });
       if (!isMountedRef.current) return;
 
       setEvents((prev) => mergeChronologicalEvents(prev, result.items));
@@ -89,45 +91,43 @@ export default function TaskActivityTimeline({
     }
   };
 
-  const totalCount = pagination?.total ?? events.length;
-
   return (
-    <section className="activity-panel" aria-labelledby={headingId} aria-busy={isLoading || isLoadingMore}>
-      <header className="activity-header">
+    <section className="task-activity-panel" aria-labelledby={headingId} aria-busy={isLoading || isLoadingMore}>
+      <header className="task-activity-header">
         <div>
-          <h2 id={headingId} className="activity-title">{title}</h2>
+          <h2 id={headingId} className="task-activity-title">{title}</h2>
           {!isLoading && !error && (
-            <p className="activity-count">
-              {totalCount === 1 ? '1 event' : `${totalCount} events`}
+            <p className="task-activity-count">
+              {events.length === 1 ? '1 event' : `${events.length} events`}
             </p>
           )}
         </div>
       </header>
 
       {isLoading && (
-        <div className="activity-state" role="status" aria-live="polite">
+        <div className="task-activity-state" role="status" aria-live="polite">
           Loading task activity...
         </div>
       )}
 
       {!isLoading && error && (
-        <div className="activity-state activity-error" role="alert">
+        <div className="task-activity-state task-activity-error" role="alert">
           <p>{error}</p>
-          <button type="button" className="activity-btn" onClick={() => loadInitial()}>
+          <button type="button" className="task-activity-btn" onClick={() => loadInitial()}>
             Retry
           </button>
         </div>
       )}
 
       {!isLoading && !error && events.length === 0 && (
-        <div className="activity-state" role="status">
+        <div className="task-activity-state" role="status">
           No activity yet for this task.
         </div>
       )}
 
       {!isLoading && !error && events.length > 0 && (
         <>
-          <ol className="activity-list">
+          <ol className="task-activity-list">
             {events.map((event) => {
               const actorName = formatActorName(event.actor);
               const initials = getActorInitials(actorName);
@@ -135,17 +135,17 @@ export default function TaskActivityTimeline({
               const timestamp = formatActivityTimestamp(event.createdAt, locale);
 
               return (
-                <li key={event.id} className="activity-item">
-                  <span className="activity-avatar" aria-hidden="true">
+                <li key={event.id} className="task-activity-item">
+                  <span className="task-activity-avatar" aria-hidden="true">
                     {initials}
                   </span>
-                  <div className="activity-body">
-                    <p className="activity-text">
-                      <strong className="activity-actor">{actorName}</strong>{' '}
-                      <span className="activity-summary">{summary}</span>
+                  <div className="task-activity-body">
+                    <p className="task-activity-text">
+                      <strong className="task-activity-actor">{actorName}</strong>{' '}
+                      <span className="task-activity-summary">{summary}</span>
                     </p>
                     <time
-                      className="activity-time"
+                      className="task-activity-time"
                       dateTime={timestamp.iso || undefined}
                       aria-label={timestamp.ariaLabel}
                       title={timestamp.ariaLabel}
@@ -159,19 +159,19 @@ export default function TaskActivityTimeline({
           </ol>
 
           {loadMoreError && (
-            <div className="activity-inline-error" role="alert">
+            <div className="task-activity-inline-error" role="alert">
               <span>{loadMoreError}</span>
-              <button type="button" className="activity-btn" onClick={handleLoadMore}>
+              <button type="button" className="task-activity-btn" onClick={handleLoadMore}>
                 Retry
               </button>
             </div>
           )}
 
           {pagination?.hasNextPage && (
-            <div className="activity-footer">
+            <div className="task-activity-footer">
               <button
                 type="button"
-                className="activity-btn"
+                className="task-activity-btn"
                 onClick={handleLoadMore}
                 disabled={isLoadingMore}
               >

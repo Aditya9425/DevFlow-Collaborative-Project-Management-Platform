@@ -8,26 +8,51 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  name         String
-  email        String   @unique
-  passwordHash  String
-  isActive      Boolean   @default(true)
-  deactivatedAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  memberships  Membership[]
-  tasksCreated Task[]   @relation("TaskCreator")
-  tasksAssigned Task[]  @relation("TaskAssignee")
+  id                 String              @id @default(uuid())
+  name               String
+  username           String?             @unique
+  email              String              @unique
+  passwordHash       String
+  isActive           Boolean             @default(true)
+  deactivatedAt      DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  memberships        Membership[]
+  tasksCreated       Task[]              @relation("TaskCreator")
+  tasksAssigned      Task[]              @relation("TaskAssignee")
+  tasksDeleted       Task[]              @relation("TaskDeleter")
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]
+  commentsAuthored    Comment[]            @relation("CommentAuthor")
+  commentsDeleted     Comment[]            @relation("CommentDeleter")
+  taskImportBatches   TaskImportBatch[]
+  attachmentsUploaded Attachment[]         @relation("AttachmentUploader")
 }
 
 model Organization {
   id          String       @id @default(uuid())
   name        String
   slug        String       @unique
+  settings    Json         @default("{}")
   createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
   memberships Membership[]
   projects    Project[]
+  auditLogs   AuditLog[]
+  attachments Attachment[]
+}
+
+model AuditLog {
+  id             String       @id @default(uuid())
+  organizationId String
+  actorId        String
+  action         String
+  metadata       Json         @default("{}")
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User         @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
 }
 
 model Membership {
@@ -37,6 +62,7 @@ model Membership {
   role           String       @default("MEMBER")
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([userId, organizationId])
 }
 
@@ -50,6 +76,7 @@ model Project {
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   tasks          Task[]
+  taskImportBatches TaskImportBatch[]
 }
 
 model Task {
@@ -62,9 +89,83 @@ model Task {
   dueDate     DateTime?
   creatorId   String
   assigneeId  String?
+  deletedAt   DateTime?
+  deletedById String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+  comments    Comment[]
+  attachments Attachment[]
+
+  @@index([projectId, deletedAt])
+  @@index([deletedAt])
+}
+
+model Comment {
+  id          String    @id @default(uuid())
+  taskId      String
+  authorId    String
+  content     String
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  deletedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author      User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  deletedBy   User?     @relation("CommentDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt, id])
+  @@index([authorId])
+  @@index([deletedAt])
+}
+
+model Attachment {
+  id               String       @id @default(uuid())
+  organizationId   String
+  taskId           String?
+  uploadedById     String
+  filename         String
+  originalFilename String
+  mimeType         String
+  size             Int
+  storageKey       String       @unique
+  createdAt        DateTime     @default(now())
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task             Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy       User         @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([taskId, createdAt])
+  @@index([uploadedById])
+}
+
+model TaskImportBatch {
+  id             String   @id @default(uuid())
+  idempotencyKey String   @unique
+  requestHash    String
+  projectId      String
+  userId         String
+  importedCount  Int      @default(0)
+  createdAt      DateTime @default(now())
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt, expiresAt])
 }
