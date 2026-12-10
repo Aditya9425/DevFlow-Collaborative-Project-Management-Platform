@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
 
-vi.mock('./COMPONENTS/ThemeToggle.jsx', () => ({ default: () => null }));
+vi.mock('./components/ThemeToggle.jsx', () => ({ default: () => null }));
 
 const projectId = '11111111-1111-4111-8111-111111111111';
 const routerFuture = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -64,6 +64,11 @@ describe('application routes', () => {
 
     renderApp(path);
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+  });
+
+  it('registers the task activity timeline route', async () => {
+    renderApp(`/projects/${projectId}/tasks/task-1/activity?demo=1`);
+    expect(await screen.findByRole('heading', { name: 'Task Activity' })).toBeInTheDocument();
   });
 
   it('keeps the existing homepage fallback for unknown routes', () => {

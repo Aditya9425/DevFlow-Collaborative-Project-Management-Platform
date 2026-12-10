@@ -41,13 +41,85 @@ export async function listProjectTasks(
       orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
       select: {
         id: true, projectId: true, title: true, description: true,
-        status: true, priority: true, dueDate: true,
-        assignee: { select: { name: true } },
+        status: true, priority: true, dueDate: true, creatorId: true, assigneeId: true,
+        assignee: { select: { id: true, name: true } },
       },
     }),
     db.task.count({ where }),
   ]);
   return { items, total };
+}
+
+export async function createTask(
+  { projectId, userId, title, description = null, priority = 'MEDIUM', dueDate = null, assigneeId = null },
+  db = defaultPrisma,
+) {
+  if (typeof userId !== 'string' || userId.trim().length === 0) {
+    throw createHttpError(401, 'UNAUTHENTICATED', 'Authentication required');
+  }
+
+  return db.$transaction(async (tx) => {
+    const project = await tx.project.findFirst({
+      where: projectAccessWhere(projectId, userId),
+      select: { id: true, organizationId: true, status: true },
+    });
+    if (!project) {
+      throw createHttpError(404, 'PROJECT_NOT_FOUND', 'Project not found');
+    }
+    if (project.status === 'ARCHIVED') {
+      throw createHttpError(409, 'PROJECT_ARCHIVED', 'Cannot create tasks in an archived project');
+    }
+
+    if (assigneeId) {
+      const assigneeMembership = await tx.membership.findUnique({
+        where: { userId_organizationId: { userId: assigneeId, organizationId: project.organizationId } },
+        select: { user: { select: { isActive: true } } },
+      });
+      if (!assigneeMembership || assigneeMembership.user?.isActive !== true) {
+        throw createHttpError(422, 'INVALID_ASSIGNEE', 'Assignee must be an active member of the project organization');
+      }
+    }
+
+    const parsedDueDate = dueDate ? new Date(`${dueDate}T00:00:00.000Z`) : null;
+    const task = await tx.task.create({
+      data: {
+        projectId: project.id,
+        title: title.trim(),
+        description: description?.trim() || null,
+        status: 'TODO',
+        priority,
+        dueDate: parsedDueDate,
+        creatorId: userId,
+        assigneeId: assigneeId || null,
+      },
+      select: {
+        id: true,
+        projectId: true,
+        title: true,
+        description: true,
+        status: true,
+        priority: true,
+        dueDate: true,
+        creatorId: true,
+        assigneeId: true,
+        assignee: { select: { id: true, name: true } },
+      },
+    });
+
+    if (tx.auditLog?.create) {
+      await tx.auditLog.create({
+        data: {
+          organizationId: project.organizationId,
+          actorId: userId,
+          action: 'TASK_CREATED',
+          entityType: 'TASK',
+          entityId: task.id,
+        },
+      });
+    }
+
+    return task;
+  });
 }
 
 /**

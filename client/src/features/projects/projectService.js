@@ -6,12 +6,35 @@ export const TASK_STATUSES = [
   { id: 'done', label: 'Done' }
 ];
 
-const taskStatusLabels = new Set(TASK_STATUSES.map(({ label }) => label));
+const EXTRA_TASK_STATUSES = [
+  { id: 'in-review', label: 'In review' },
+  { id: 'blocked', label: 'Blocked' }
+];
+
+export const API_TASK_STATUS_OPTIONS = [
+  { value: 'TODO', label: 'To do' },
+  { value: 'IN_PROGRESS', label: 'In progress' },
+  { value: 'IN_REVIEW', label: 'In review' },
+  { value: 'BLOCKED', label: 'Blocked' },
+  { value: 'DONE', label: 'Done' }
+];
+
+export const ALLOWED_STATUS_TRANSITIONS = {
+  TODO: ['IN_PROGRESS', 'BLOCKED'],
+  IN_PROGRESS: ['TODO', 'IN_REVIEW', 'BLOCKED', 'DONE'],
+  IN_REVIEW: ['IN_PROGRESS', 'BLOCKED', 'DONE'],
+  BLOCKED: ['TODO', 'IN_PROGRESS'],
+  DONE: ['IN_PROGRESS', 'IN_REVIEW']
+};
+
+const taskStatusLabels = new Set([...TASK_STATUSES, ...EXTRA_TASK_STATUSES].map(({ label }) => label));
 const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 const API_TASK_STATUSES = new Map([
   ['TODO', 'To do'],
   ['IN_PROGRESS', 'In progress'],
-  ['DONE', 'Done']
+  ['IN_REVIEW', 'In review'],
+  ['DONE', 'Done'],
+  ['BLOCKED', 'Blocked']
 ]);
 
 function assertDateOnly(value, label) {
@@ -145,10 +168,14 @@ function mapApiTask(task) {
   return {
     id: task.id,
     title: task.title,
+    description: typeof task.description === 'string' ? task.description : '',
     status,
+    apiStatus: task.status,
     priority: task.priority ? formatApiEnum(task.priority, `Task "${task.id}" priority`) : null,
     dueDate: toDateOnly(task.dueDate, `Task "${task.id}" due date`),
     assignee,
+    assigneeId: task.assigneeId ?? task.assignee?.id ?? null,
+    creatorId: task.creatorId ?? null,
     initials: assignee ? getInitials(assignee) : null
   };
 }
@@ -234,11 +261,60 @@ export function getMilestoneStats(milestone, tasks) {
 
 export function getBoardColumns(tasks) {
   const safeTasks = Array.isArray(tasks) ? tasks : [];
-  return TASK_STATUSES.map(({ id, label }) => ({
+  const baseColumns = TASK_STATUSES.map(({ id, label }) => ({
     id,
     label,
     tasks: safeTasks.filter((task) => task.status === label)
   }));
+  const extraColumns = EXTRA_TASK_STATUSES
+    .map(({ id, label }) => ({
+      id,
+      label,
+      tasks: safeTasks.filter((task) => task.status === label)
+    }))
+    .filter((column) => column.tasks.length > 0);
+  return [...baseColumns, ...extraColumns];
+}
+
+export async function createProjectTask(projectId, body) {
+  const response = await apiRequest(`/projects/${encodeURIComponent(projectId)}/tasks`, {
+    method: 'POST',
+    body
+  });
+  return response?.data?.task ?? null;
+}
+
+export async function updateTaskStatus(taskId, status) {
+  const response = await apiRequest(`/tasks/${encodeURIComponent(taskId)}/status`, {
+    method: 'PATCH',
+    body: { status }
+  });
+  return response?.data?.task ?? null;
+}
+
+export async function assignTaskMember(taskId, assigneeId) {
+  const response = await apiRequest(`/tasks/${encodeURIComponent(taskId)}/assignee`, {
+    method: 'PATCH',
+    body: { assigneeId: assigneeId || null }
+  });
+  return response?.data ?? null;
+}
+
+export async function deleteProjectTask(taskId) {
+  const response = await apiRequest(`/tasks/${encodeURIComponent(taskId)}`, {
+    method: 'DELETE'
+  });
+  return response?.data ?? null;
+}
+
+export async function getOrganizationMembers(organizationId) {
+  const response = await apiRequest(`/organizations/${encodeURIComponent(organizationId)}/members`);
+  return Array.isArray(response?.data?.items) ? response.data.items : [];
+}
+
+export async function getCurrentUser() {
+  const response = await apiRequest('/auth/me');
+  return response?.data?.user ?? null;
 }
 
 export function isTaskOverdue(task, now = new Date()) {

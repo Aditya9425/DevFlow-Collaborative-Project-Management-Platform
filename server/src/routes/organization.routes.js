@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createOrganization, inviteTeammate, listMyOrganizations, removeOrganizationMemberController } from '../controllers/organization.controller.js';
+import { createOrganization, inviteTeammate, listMyOrganizations, listOrganizationMembersController, removeOrganizationMemberController } from '../controllers/organization.controller.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { validateRequest } from '../middleware/validate-request.js';
 import { z } from 'zod';
@@ -17,6 +17,13 @@ const removeMemberParamsSchema = z.object({
   organizationId: z.string().uuid('organizationId must be a valid UUID'),
   userId: z.string().uuid('userId must be a valid UUID'),
 });
+
+router.get(
+  '/:organizationId/members',
+  requireAuth,
+  validateRequest({ params: z.object({ organizationId: z.string().uuid() }) }),
+  listOrganizationMembersController,
+);
 
 router.delete(
   '/:organizationId/members/:userId',

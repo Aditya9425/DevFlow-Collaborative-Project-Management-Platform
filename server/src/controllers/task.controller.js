@@ -1,4 +1,4 @@
-import { deleteTask, listProjectTasks } from '../services/task.service.js';
+import { createTask, deleteTask, listProjectTasks } from '../services/task.service.js';
 import { changeTaskStatus } from '../services/task-status.service.js';
 import { sendSuccess } from '../utils/api-response.js';
 import { createPaginatedResult, parsePagination } from '../utils/pagination.js';
@@ -21,6 +21,27 @@ export function createListProjectTasksController(
       return sendSuccess(res, {
         message: 'Project tasks fetched successfully',
         data: createPaginatedResult(result.items, { page, limit, total: result.total }),
+      });
+    } catch (error) {
+      return next(error);
+    }
+  };
+}
+
+export function createCreateTaskController(
+  service = { createTask: (...args) => createTask(...args) },
+) {
+  return async function createTaskHandler(req, res, next) {
+    try {
+      const task = await service.createTask({
+        projectId: req.validated?.params?.projectId ?? req.params.projectId,
+        userId: req.user.id,
+        ...req.validated.body,
+      });
+      return sendSuccess(res, {
+        statusCode: 201,
+        message: 'Task created successfully',
+        data: { task },
       });
     } catch (error) {
       return next(error);
