@@ -87,7 +87,7 @@ function Home() {
           <nav className="main-nav" aria-label="Main navigation">
             <a href="#features">Features</a>
             <a href="#workflow">How it works</a>
-            <Link to="/import">Import tasks</Link><Link to="/onboarding">Get started</Link><Link to="/register">Create account</Link><a href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform">GitHub</a>
+            <Link to="/import">Import tasks</Link><Link to="/onboarding">Get started</Link><Link to="/register">Create account</Link><Link to="/login">Sign in</Link><a href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform">GitHub</a>
           </nav>
           <a className="header-cta" href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform/issues">Explore the project <span aria-hidden="true">↗</span></a>
         </div>
