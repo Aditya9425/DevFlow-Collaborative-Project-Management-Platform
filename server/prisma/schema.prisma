@@ -27,6 +27,8 @@ model User {
   commentsDeleted     Comment[]            @relation("CommentDeleter")
   taskImportBatches   TaskImportBatch[]
   attachmentsUploaded Attachment[]         @relation("AttachmentUploader")
+  notifications Notification[] @relation("NotificationRecipient")
+  timeEntries TimeEntry[]
 }
 
 model Organization {
@@ -38,21 +40,25 @@ model Organization {
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
   projects    Project[]
-  auditLogs   AuditLog[]
   attachments Attachment[]
+  notifications Notification[]
 }
 
 model AuditLog {
   id             String       @id @default(uuid())
   organizationId String
-  actorId        String
+  actorId        String?
   action         String
+  entityType     String       @default("UNKNOWN")
+  entityId       String?
   metadata       Json         @default("{}")
   createdAt      DateTime     @default(now())
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  actor          User         @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  actor          User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, createdAt])
+  @@index([organizationId, createdAt, id])
+  @@index([createdAt, id])
+  @@index([entityType, entityId])
 }
 
 model Membership {
@@ -99,6 +105,7 @@ model Task {
   deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
   comments    Comment[]
   attachments Attachment[]
+  timeEntries TimeEntry[]
 
   @@index([projectId, deletedAt])
   @@index([deletedAt])
@@ -168,4 +175,91 @@ model PasswordResetToken {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, consumedAt, expiresAt])
+}
+
+model Notification {
+  id             String       @id @default(uuid())
+  recipientId    String
+  organizationId String
+  type           String
+  title          String
+  message        String?
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+  recipient      User         @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, organizationId, createdAt])
+  @@index([recipientId, organizationId, readAt])
+}
+
+model TimeEntry {
+  id              String    @id @default(uuid())
+  taskId          String
+  userId          String
+  startedAt       DateTime
+  endedAt         DateTime?
+  durationSeconds Int?
+  note            String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  task            Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, startedAt])
+  @@index([userId, endedAt])
+}
+
+model ArchivedAuditLog {
+  id                String   @id
+  organizationId    String
+  actorId           String?
+  action            String
+  entityType        String
+  entityId          String?
+  metadata          Json?
+  originalCreatedAt DateTime
+  archivedAt        DateTime @default(now())
+
+  @@index([organizationId, archivedAt, id])
+  @@index([archivedAt, id])
+  @@index([organizationId, originalCreatedAt])
+}
+
+model LegalHold {
+  id               String    @id @default(uuid())
+  organizationId   String
+  targetAuditLogId String?
+  reason           String
+  status           String    @default("ACTIVE")
+  createdById      String
+  createdAt        DateTime  @default(now())
+  releasedById     String?
+  releasedAt       DateTime?
+
+  @@index([organizationId, status, targetAuditLogId])
+  @@index([targetAuditLogId, status])
+}
+
+model RetentionRun {
+  id                    String    @id @default(uuid())
+  organizationId        String?
+  triggeredById         String?
+  mode                  String
+  dryRun                Boolean   @default(false)
+  status                String    @default("RUNNING")
+  batchSize             Int
+  retentionDays         Int
+  archiveRetentionDays  Int
+  batchesProcessed      Int       @default(0)
+  candidatesFound       Int       @default(0)
+  archivedCount         Int       @default(0)
+  purgedCount           Int       @default(0)
+  skippedDueToHoldCount Int       @default(0)
+  errorMessage          String?
+  startedAt             DateTime  @default(now())
+  completedAt           DateTime?
+
+  @@index([organizationId, startedAt])
+  @@index([status, startedAt])
 }

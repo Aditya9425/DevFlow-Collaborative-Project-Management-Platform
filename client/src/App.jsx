@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import TaskActivityPage from './features/activity/TaskActivityPage.jsx';
 import TaskImportPage from './features/task-import/TaskImportPage.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 const features = [
   {
@@ -123,11 +124,11 @@ function Home() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/import" element={<TaskImportPage />} />
-      <Route path="/projects/:projectId/import" element={<TaskImportPage />} />
-      <Route path="/projects/:projectId/tasks/:taskId/activity" element={<TaskActivityPage />} />
-      <Route path="*" element={<Home />} />
+      <Route path="/" element={<ErrorBoundary><Home /></ErrorBoundary>} />
+      <Route path="/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
+      <Route path="/projects/:projectId/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
+      <Route path="/projects/:projectId/tasks/:taskId/activity" element={<ErrorBoundary><TaskActivityPage /></ErrorBoundary>} />
+      <Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} />
     </Routes>
   );
 }
