@@ -155,7 +155,73 @@ export function createOrganizationService(prisma = defaultPrisma) {
     });
   }
 
-  return { getOrganization, updateOrganization };
+
+  async function removeOrganizationMember({ organizationId, targetUserId, actorUserId }) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        // Lock authorization to current database membership, never token claims.
+        const actorMembership = await tx.membership.findUnique({
+          where: { userId_organizationId: { userId: actorUserId, organizationId } },
+          select: { userId: true, organizationId: true, role: true },
+        });
+        if (!actorMembership) {
+          throw httpError(403, 'You are not a member of this organization', 'FORBIDDEN');
+        }
+
+        const actorRole = String(actorMembership.role || '').trim().toUpperCase();
+        if (!['OWNER', 'ADMIN'].includes(actorRole)) {
+          throw httpError(403, 'Only organization owners and admins can remove members', 'FORBIDDEN');
+        }
+
+        const targetMembership = await tx.membership.findUnique({
+          where: { userId_organizationId: { userId: targetUserId, organizationId } },
+          select: { id: true, userId: true, organizationId: true, role: true },
+        });
+        if (!targetMembership) {
+          throw httpError(404, 'Organization member not found', 'MEMBER_NOT_FOUND');
+        }
+
+        const targetRole = String(targetMembership.role || '').trim().toUpperCase();
+        if (targetRole === 'OWNER') {
+          if (actorRole !== 'OWNER') {
+            throw httpError(403, 'Only an organization owner can remove another owner', 'FORBIDDEN');
+          }
+          const ownerCount = await tx.membership.count({
+            where: { organizationId, role: 'OWNER' },
+          });
+          if (ownerCount <= 1) {
+            throw httpError(409, 'The last organization owner cannot be removed', 'LAST_OWNER');
+          }
+        }
+
+        await tx.membership.delete({
+          where: { userId_organizationId: { userId: targetUserId, organizationId } },
+        });
+
+        // Keep the audit event atomic with the membership deletion.
+        await tx.auditLog.create({
+          data: {
+            organizationId,
+            actorId: actorUserId,
+            action: 'ORGANIZATION_MEMBER_REMOVED',
+            entityType: 'MEMBERSHIP',
+            entityId: targetMembership.id,
+            metadata: { removedUserId: targetUserId },
+          },
+        });
+
+        return { organizationId, userId: targetUserId };
+      }, { isolationLevel: 'Serializable' });
+    } catch (error) {
+      // A concurrent owner removal can invalidate the serializable snapshot.
+      if (error?.code === 'P2034') {
+        throw httpError(409, 'Organization membership changed concurrently; retry the request', 'TRANSACTION_CONFLICT');
+      }
+      throw error;
+    }
+  }
+
+  return { getOrganization, updateOrganization, removeOrganizationMember };
 }
 
 const service = createOrganizationService();
@@ -187,3 +253,5 @@ export async function listOrganizationsForUser(userId, { page, limit, skip, take
   }));
   return createPaginatedResult(organizations, { page, limit, total });
 }
+
+export const removeOrganizationMember = (input) => service.removeOrganizationMember(input);
