@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
-import { ThemeProvider } from './CONTEXT/ThemeContext.jsx';
+
+vi.mock('./COMPONENTS/ThemeToggle.jsx', () => ({ default: () => null }));
 
 const projectId = '11111111-1111-4111-8111-111111111111';
 const routerFuture = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -13,11 +14,9 @@ function response(payload) {
 
 function renderApp(path) {
   return render(
-    <ThemeProvider>
-      <MemoryRouter initialEntries={[path]} future={routerFuture}>
-        <App />
-      </MemoryRouter>
-    </ThemeProvider>
+    <MemoryRouter initialEntries={[path]} future={routerFuture}>
+      <App />
+    </MemoryRouter>
   );
 }
 
