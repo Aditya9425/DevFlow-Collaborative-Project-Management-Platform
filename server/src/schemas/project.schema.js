@@ -17,3 +17,13 @@ export const projectListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   status: projectStatus.optional(),
 }).strict();
+
+
+export const updateProjectBodySchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
+  status: projectStatus.optional(),
+}).strict().refine(
+  (body) => body.name !== undefined || body.description !== undefined || body.status !== undefined,
+  'At least one project field (name, description, status) must be provided',
+);
