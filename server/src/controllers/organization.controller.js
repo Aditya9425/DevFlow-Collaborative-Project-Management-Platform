@@ -51,3 +51,24 @@ export async function listMyOrganizations(req, res, next) {
     return next(error);
   }
 }
+
+
+/**
+ * Remove a member from the organization in the route scope.
+ * Authentication is provided by the shared requireAuth middleware.
+ */
+export async function removeOrganizationMemberController(req, res, next) {
+  try {
+    const result = await removeOrganizationMember({
+      organizationId: req.validated.params.organizationId,
+      targetUserId: req.validated.params.userId,
+      actorUserId: req.user.id,
+    });
+    return sendSuccess(res, {
+      message: 'Organization member removed successfully',
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}

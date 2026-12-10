@@ -92,3 +92,14 @@ test('malformed JSON requests return a client error', async () => {
   assert.equal(typeof body.message, 'string');
   assert.ok(body.message.length > 0);
 });
+
+
+test('organization member removal route is mounted and requires authentication', async () => {
+  const response = await fetch(
+    `${baseUrl}/api/v1/organizations/11111111-1111-4111-8111-111111111111/members/22222222-2222-4222-8222-222222222222`,
+    { method: 'DELETE' },
+  );
+  const body = await response.json();
+  assert.equal(response.status, 401);
+  assert.equal(body.code, 'UNAUTHENTICATED');
+});
