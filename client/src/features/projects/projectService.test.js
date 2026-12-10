@@ -180,6 +180,20 @@ describe('project summaries', () => {
     ]);
   });
 
+  it('maps IN_REVIEW and BLOCKED statuses without breaking default board columns', () => {
+    const tasks = [
+      task('review-1', 'In review'),
+      task('blocked-1', 'Blocked')
+    ];
+    expect(getBoardColumns(tasks).map(({ label, tasks: columnTasks }) => [label, columnTasks.length])).toEqual([
+      ['To do', 0],
+      ['In progress', 0],
+      ['Done', 0],
+      ['In review', 1],
+      ['Blocked', 1]
+    ]);
+  });
+
   it('reports zero progress for an empty task list', () => {
     expect(getTaskStats([], today)).toMatchObject({ total: 0, progress: 0, overdue: 0 });
   });

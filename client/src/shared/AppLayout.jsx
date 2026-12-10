@@ -8,6 +8,8 @@ export default function AppLayout({ children, projectId, workspaceName }) {
         <nav className="topbar-nav" aria-label="Project navigation">
           <NavLink to={`/projects/${projectId}`} end>Overview</NavLink>
           <NavLink to={`/projects/${projectId}/board`}>Board</NavLink>
+          <NavLink to={`/projects/${projectId}/import`}>Import</NavLink>
+          <NavLink to="/organizations/new">Workspaces</NavLink>
         </nav>
         <div className="workspace-label">
           <span className="workspace-dot" aria-hidden="true" />

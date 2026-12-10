@@ -260,14 +260,15 @@ export function validateEnv(rawEnv = process.env) {
           }
           return;
         }
-        if (!isValidHttpUrl(val)) {
+        const origins = val.split(',').map((origin) => origin.trim());
+        if (origins.some((origin) => !isValidHttpUrl(origin))) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: 'must be a valid http:// or https:// URL',
           });
           return;
         }
-        if (isProduction && isLocalHostname(new URL(val).hostname)) {
+        if (isProduction && origins.some((origin) => isLocalHostname(new URL(origin).hostname))) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: 'must not point to localhost or a loopback address in production',

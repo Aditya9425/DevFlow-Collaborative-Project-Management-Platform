@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
+import TaskActivityPage from './features/activity/TaskActivityPage.jsx';
 import TaskImportPage from './features/task-import/TaskImportPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
-import ThemeToggle from './COMPONENTS/ThemeToggle.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
 import ProjectBoardPage from './pages/ProjectBoardPage.jsx';
 import ProjectOverviewPage from './pages/ProjectOverviewPage.jsx';
 import OnboardingPage from './features/onboarding/OnboardingPage.jsx';
 import AuthPage from './features/onboarding/AuthPage.jsx';
 import { OrganizationPage, ProjectPage, InvitePage, InvitationAcceptPage } from './features/onboarding/WorkspacePages.jsx';
+import { clearAccessToken, getStoredToken } from './lib/api.js';
 
 const features = [
   {
@@ -79,6 +82,13 @@ function DashboardPreview() {
 }
 
 function Home() {
+  const [signedIn, setSignedIn] = useState(() => Boolean(getStoredToken()));
+
+  function handleSignOut() {
+    clearAccessToken();
+    setSignedIn(false);
+  }
+
   return (
     <main className="site-shell">
       <header className="site-header">
@@ -87,7 +97,20 @@ function Home() {
           <nav className="main-nav" aria-label="Main navigation">
             <a href="#features">Features</a>
             <a href="#workflow">How it works</a>
-            <Link to="/import">Import tasks</Link><Link to="/onboarding">Get started</Link><Link to="/register">Create account</Link><Link to="/login">Sign in</Link><a href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform">GitHub</a>
+            <Link to="/import">Import tasks</Link>
+            <Link to="/onboarding">Get started</Link>
+            {signedIn ? (
+              <>
+                <Link to="/organizations/new">Workspaces</Link>
+                <button type="button" className="nav-signout" onClick={handleSignOut}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <Link to="/register">Create account</Link>
+                <Link to="/login">Sign in</Link>
+              </>
+            )}
+            <a href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform">GitHub</a>
           </nav>
           <a className="header-cta" href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform/issues">Explore the project <span aria-hidden="true">↗</span></a>
         </div>
@@ -147,6 +170,7 @@ export default function App() {
       <Route path="/projects/:projectId/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
       <Route path="/projects/:projectId" element={<ErrorBoundary><ProjectOverviewPage /></ErrorBoundary>} />
       <Route path="/projects/:projectId/board" element={<ErrorBoundary><ProjectBoardPage /></ErrorBoundary>} />
+      <Route path="/projects/:projectId/tasks/:taskId/activity" element={<ErrorBoundary><TaskActivityPage /></ErrorBoundary>} />
       <Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} />
     </Routes>
     </>
