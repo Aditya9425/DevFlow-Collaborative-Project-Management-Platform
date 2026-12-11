@@ -16,6 +16,18 @@ function renderWithRouter(ui) {
   return render(<MemoryRouter future={routerFuture}>{ui}</MemoryRouter>);
 }
 
+function mockStorageSetItemFailure() {
+  const target =
+    typeof globalThis.Storage !== 'undefined' &&
+    globalThis.localStorage instanceof globalThis.Storage
+      ? globalThis.Storage.prototype
+      : globalThis.localStorage;
+
+  return vi.spyOn(target, 'setItem').mockImplementation(() => {
+    throw new Error('QuotaExceededError');
+  });
+}
+
 function ConsumerBadge() {
   const { preferences } = usePreferences();
   return (
@@ -66,20 +78,21 @@ describe('PreferencesPage and PreferencesProvider integration', () => {
 
   it('displays an error alert when localStorage persistence fails', async () => {
     const user = userEvent.setup();
-    vi.spyOn(globalThis.localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError');
-    });
+    const setItemSpy = mockStorageSetItemFailure();
 
-    renderWithRouter(
-      <PreferencesProvider>
-        <PreferencesPage />
-      </PreferencesProvider>
-    );
+    try {
+      renderWithRouter(
+        <PreferencesProvider>
+          <PreferencesPage />
+        </PreferencesProvider>
+      );
 
-    await user.click(screen.getByRole('button', { name: /save preferences/i }));
+      await user.click(screen.getByRole('button', { name: /save preferences/i }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/unable to persist preferences/i);
-    vi.restoreAllMocks();
+      expect(screen.getByRole('alert')).toHaveTextContent(/unable to persist preferences/i);
+    } finally {
+      setItemSpy.mockRestore();
+    }
   });
 
   it('resets preferences to defaults when Reset to defaults is clicked', async () => {
@@ -449,54 +462,57 @@ describe('PreferencesPage and PreferencesProvider integration', () => {
   it('auto-dismisses success feedback after ~1.75s with fade-out, restarts timer on repeated save, keeps errors visible, and cleans up on unmount', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+    let setItemSpy = null;
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-    const { unmount } = renderWithRouter(
-      <PreferencesProvider>
-        <PreferencesPage />
-      </PreferencesProvider>
-    );
+    try {
+      const { unmount } = renderWithRouter(
+        <PreferencesProvider>
+          <PreferencesPage />
+        </PreferencesProvider>
+      );
 
-    const saveButton = screen.getByRole('button', { name: /save preferences/i });
+      const saveButton = screen.getByRole('button', { name: /save preferences/i });
 
-    // First save -> visible immediately and still visible at 1200ms
-    await user.click(saveButton);
-    expect(screen.getByRole('status')).toHaveTextContent(/preferences saved/i);
+      // First save -> visible immediately and still visible at 1200ms
+      await user.click(saveButton);
+      expect(screen.getByRole('status')).toHaveTextContent(/preferences saved/i);
 
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(screen.getByRole('status')).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(screen.getByRole('status')).toBeInTheDocument();
 
-    // Second save at 1200ms -> restarts the 1750ms timer
-    await user.click(saveButton);
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(screen.getByRole('status')).toBeInTheDocument();
+      // Second save at 1200ms -> restarts the 1750ms timer
+      await user.click(saveButton);
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(screen.getByRole('status')).toBeInTheDocument();
 
-    // Advance remaining 550ms -> enters leaving animation state
-    await vi.advanceTimersByTimeAsync(550);
-    expect(screen.getByRole('status')).toHaveClass('feedback-leaving');
+      // Advance remaining 550ms -> enters leaving animation state
+      await vi.advanceTimersByTimeAsync(550);
+      expect(screen.getByRole('status')).toHaveClass('feedback-leaving');
 
-    // Advance 250ms animation -> removed from DOM
-    await vi.advanceTimersByTimeAsync(250);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      // Advance 250ms animation -> removed from DOM
+      await vi.advanceTimersByTimeAsync(250);
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
-    // Error messages do NOT auto-dismiss
-    const setItemSpy = vi.spyOn(globalThis.localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError');
-    });
-    await user.click(saveButton);
-    expect(screen.getByRole('alert')).toHaveTextContent(/unable to persist preferences/i);
+      // Error messages do NOT auto-dismiss
+      setItemSpy = mockStorageSetItemFailure();
+      await user.click(saveButton);
+      expect(screen.getByRole('alert')).toHaveTextContent(/unable to persist preferences/i);
 
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(screen.getByRole('alert')).toBeInTheDocument();
-    setItemSpy.mockRestore();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      setItemSpy.mockRestore();
+      setItemSpy = null;
 
-    // Unmount cleans up pending success timers
-    await user.click(saveButton);
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    unmount();
-    expect(clearTimeoutSpy).toHaveBeenCalled();
-
-    clearTimeoutSpy.mockRestore();
-    vi.useRealTimers();
+      // Unmount cleans up pending success timers
+      await user.click(saveButton);
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      unmount();
+      expect(clearTimeoutSpy).toHaveBeenCalled();
+    } finally {
+      setItemSpy?.mockRestore();
+      clearTimeoutSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
